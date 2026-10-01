@@ -1,0 +1,11 @@
+[project]
+name = "lab01-hcm-api"
+version = "0.1.0"
+description = "Minimal educational HTTP API for HCM Recruitment Module"
+requires-python = ">=3.10"
+dependencies = [
+  "psycopg[binary]==3.1.18",
+]
+
+[tool.uv]
+package = false
