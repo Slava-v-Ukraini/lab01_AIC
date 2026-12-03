@@ -1,0 +1,46 @@
+---
+# ЛР3: керування балансуванням Nginx через Ansible.
+# Конфіг доставляється напряму в контейнер (docker cp), без монтування з хоста.
+# Ідемпотентний: якщо конфіг у контейнері не змінився → changed=0, reload не виконується.
+#
+# Використання:
+#   ansible-playbook ansible/balance.yml -e @backends.json -e proxy_id=ais-lab03-proxy -e lb_method=round_robin
+#   ansible-playbook ansible/balance.yml -e @backends.json -e proxy_id=ais-lab03-proxy -e lb_method=ip_hash
+#   ansible-playbook ansible/balance.yml -e @backends.json -e proxy_id=ais-lab03-proxy -e lb_method=weighted
+- name: Налаштувати розподіл запитів між репліками через Nginx
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    lb_method: round_robin            # round_robin | ip_hash | weighted
+    proxy_id: ais-lab03-proxy
+    app_port: 8000
+  tasks:
+    - name: Відрендерити конфігурацію Nginx у тимчасовий файл
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /tmp/nginx_candidate.conf
+        mode: "0644"
+
+    - name: Скопіювати кандидат у контейнер
+      ansible.builtin.command: >-
+        docker cp /tmp/nginx_candidate.conf {{ proxy_id }}:/etc/nginx/nginx.conf.candidate
+      changed_when: false
+
+    - name: Перевірити синтаксис конфігурації всередині контейнера
+      ansible.builtin.command: >-
+        docker exec {{ proxy_id }} nginx -t -c /etc/nginx/nginx.conf.candidate
+      changed_when: false
+
+    - name: Застосувати конфігурацію, лише якщо вона відрізняється
+      ansible.builtin.shell: |
+        set -e
+        if docker exec {{ proxy_id }} cmp -s /etc/nginx/nginx.conf.candidate /etc/nginx/nginx.conf; then
+          echo "NOOP"
+        else
+          docker cp /tmp/nginx_candidate.conf {{ proxy_id }}:/etc/nginx/nginx.conf
+          docker kill --signal=HUP {{ proxy_id }}
+          echo "APPLIED"
+        fi
+      register: apply_result
+      changed_when: apply_result.stdout is search('APPLIED')

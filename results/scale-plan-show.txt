@@ -1,0 +1,38 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # docker_container.app[0] will be updated in-place
+  ~ resource "docker_container" "app" {
+        id                                          = "cc805672ea58683fb50705bfae237586d72c5aed1c296e326f705d45b6525d04"
+      - memory_swap                                 = 512 -> null
+        name                                        = "app-1"
+        # (50 unchanged attributes hidden)
+
+        # (1 unchanged block hidden)
+    }
+
+  # docker_container.app[1] will be updated in-place
+  ~ resource "docker_container" "app" {
+        id                                          = "31c017dbbf268201b1a4a055f0ad2d3a1e5f73b67cbb7082fa3815e9ef02cb75"
+      - memory_swap                                 = 512 -> null
+        name                                        = "app-2"
+        # (50 unchanged attributes hidden)
+
+        # (1 unchanged block hidden)
+    }
+
+  # docker_container.app[2] will be updated in-place
+  ~ resource "docker_container" "app" {
+        id                                          = "8281a2eea1d6b56776c6b92ebd2a8e65cdf140943d61a54430b44c29a01bcc2b"
+      - memory_swap                                 = 512 -> null
+        name                                        = "app-3"
+        # (50 unchanged attributes hidden)
+
+        # (1 unchanged block hidden)
+    }
+
+Plan: 0 to add, 3 to change, 0 to destroy.

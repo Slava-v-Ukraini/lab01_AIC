@@ -1,3 +1,7 @@
 .env
 __pycache__/
 *.pyc
+results/
+.terraform/
+nginx/candidate.conf
+terraform.tfstate*

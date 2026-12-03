@@ -1,0 +1,491 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # docker_container.app[0] will be destroyed
+  - resource "docker_container" "app" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "uvicorn",
+          - "app:app",
+          - "--host",
+          - "0.0.0.0",
+          - "--port",
+          - "8000",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 1024 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [] -> null
+      - env                                         = [
+          - "DATABASE_URL=postgresql://hr_user:4baa57b92d230f53430b3157f2118894@db:5432/hr_db",
+          - "RELEASE=v1",
+        ] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "app-1" -> null
+      - id                                          = "cc805672ea58683fb50705bfae237586d72c5aed1c296e326f705d45b6525d04" -> null
+      - image                                       = "ais-lab01-api:lab3" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 256 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 512 -> null
+      - must_run                                    = true -> null
+      - name                                        = "app-1" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.18.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.18.0.4"
+              - ip_prefix_length          = 16
+              - mac_address               = "36:5e:4b:86:dd:95"
+              - network_name              = "ais-lab03"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - platform                                    = "linux" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/app" -> null
+        # (7 unchanged attributes hidden)
+
+      - networks_advanced {
+          - aliases        = [
+              - "app",
+              - "app-1",
+            ] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "ais-lab03" -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # docker_container.app[1] will be destroyed
+  - resource "docker_container" "app" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "uvicorn",
+          - "app:app",
+          - "--host",
+          - "0.0.0.0",
+          - "--port",
+          - "8000",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 1024 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [] -> null
+      - env                                         = [
+          - "DATABASE_URL=postgresql://hr_user:4baa57b92d230f53430b3157f2118894@db:5432/hr_db",
+          - "RELEASE=v1",
+        ] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "app-2" -> null
+      - id                                          = "31c017dbbf268201b1a4a055f0ad2d3a1e5f73b67cbb7082fa3815e9ef02cb75" -> null
+      - image                                       = "ais-lab01-api:lab3" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 256 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 512 -> null
+      - must_run                                    = true -> null
+      - name                                        = "app-2" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.18.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.18.0.3"
+              - ip_prefix_length          = 16
+              - mac_address               = "ca:cf:52:21:ca:5f"
+              - network_name              = "ais-lab03"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - platform                                    = "linux" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/app" -> null
+        # (7 unchanged attributes hidden)
+
+      - networks_advanced {
+          - aliases        = [
+              - "app",
+              - "app-2",
+            ] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "ais-lab03" -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # docker_container.app[2] will be destroyed
+  - resource "docker_container" "app" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "uvicorn",
+          - "app:app",
+          - "--host",
+          - "0.0.0.0",
+          - "--port",
+          - "8000",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 1024 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [] -> null
+      - env                                         = [
+          - "DATABASE_URL=postgresql://hr_user:4baa57b92d230f53430b3157f2118894@db:5432/hr_db",
+          - "RELEASE=v1",
+        ] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "app-3" -> null
+      - id                                          = "8281a2eea1d6b56776c6b92ebd2a8e65cdf140943d61a54430b44c29a01bcc2b" -> null
+      - image                                       = "ais-lab01-api:lab3" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 256 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 512 -> null
+      - must_run                                    = true -> null
+      - name                                        = "app-3" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.18.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.18.0.6"
+              - ip_prefix_length          = 16
+              - mac_address               = "b6:87:5c:9f:ac:0f"
+              - network_name              = "ais-lab03"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - platform                                    = "linux" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/app" -> null
+        # (7 unchanged attributes hidden)
+
+      - networks_advanced {
+          - aliases        = [
+              - "app",
+              - "app-3",
+            ] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "ais-lab03" -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # docker_container.db will be destroyed
+  - resource "docker_container" "db" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "postgres",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 0 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [
+          - "docker-entrypoint.sh",
+        ] -> null
+      - env                                         = [
+          - "POSTGRES_DB=hr_db",
+          - "POSTGRES_PASSWORD=4baa57b92d230f53430b3157f2118894",
+          - "POSTGRES_USER=hr_user",
+        ] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "fb989576a48c" -> null
+      - id                                          = "fb989576a48c5d8a9b60bc3319cc99f5924d11b96322d645f4e26e8b68aec477" -> null
+      - image                                       = "sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3d" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 0 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 0 -> null
+      - must_run                                    = true -> null
+      - name                                        = "ais-lab03-db" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.18.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.18.0.2"
+              - ip_prefix_length          = 16
+              - mac_address               = "fe:25:f2:ac:f2:ff"
+              - network_name              = "ais-lab03"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - platform                                    = "linux" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_signal                                 = "SIGINT" -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/" -> null
+        # (6 unchanged attributes hidden)
+
+      - networks_advanced {
+          - aliases        = [
+              - "db",
+            ] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "ais-lab03" -> null
+            # (3 unchanged attributes hidden)
+        }
+
+      - volumes {
+          - container_path  = "/docker-entrypoint-initdb.d/schema.sql" -> null
+          - host_path       = "/home/mgolub/university/ais_lab01/schema.sql" -> null
+          - read_only       = true -> null
+            # (3 unchanged attributes hidden)
+        }
+      - volumes {
+          - container_path  = "/var/lib/postgresql/data" -> null
+          - read_only       = false -> null
+          - volume_name     = "ais-lab03-db" -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # docker_container.proxy will be destroyed
+  - resource "docker_container" "proxy" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "nginx",
+          - "-c",
+          - "/etc/nginx/lab/default.conf",
+          - "-g",
+          - "daemon off;",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 0 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [
+          - "/docker-entrypoint.sh",
+        ] -> null
+      - env                                         = [] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "3bf1c78efd35" -> null
+      - id                                          = "3bf1c78efd356f2fe54c5fb1263114175e4079e4953530240e96353e5f95f6ce" -> null
+      - image                                       = "sha256:e7257f1ef28ba17cf7c248cb8ccf6f0c6e0228ab9c315c152f9c203cd34cf6d1" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 0 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 0 -> null
+      - must_run                                    = true -> null
+      - name                                        = "ais-lab03-proxy" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.18.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.18.0.5"
+              - ip_prefix_length          = 16
+              - mac_address               = "1a:cf:04:f0:3b:c4"
+              - network_name              = "ais-lab03"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - platform                                    = "linux" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_signal                                 = "SIGQUIT" -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/" -> null
+        # (6 unchanged attributes hidden)
+
+      - networks_advanced {
+          - aliases        = [] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "ais-lab03" -> null
+            # (3 unchanged attributes hidden)
+        }
+
+      - ports {
+          - external = 8080 -> null
+          - internal = 80 -> null
+          - ip       = "127.0.0.1" -> null
+          - protocol = "tcp" -> null
+        }
+
+      - volumes {
+          - container_path  = "/etc/nginx/lab" -> null
+          - host_path       = "/home/mgolub/university/ais_lab01/nginx" -> null
+          - read_only       = true -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # docker_image.nginx will be destroyed
+  - resource "docker_image" "nginx" {
+      - id          = "sha256:e7257f1ef28ba17cf7c248cb8ccf6f0c6e0228ab9c315c152f9c203cd34cf6d1nginx:1.29.7-alpine" -> null
+      - image_id    = "sha256:e7257f1ef28ba17cf7c248cb8ccf6f0c6e0228ab9c315c152f9c203cd34cf6d1" -> null
+      - name        = "nginx:1.29.7-alpine" -> null
+      - repo_digest = "nginx@sha256:e7257f1ef28ba17cf7c248cb8ccf6f0c6e0228ab9c315c152f9c203cd34cf6d1" -> null
+    }
+
+  # docker_image.postgres will be destroyed
+  - resource "docker_image" "postgres" {
+      - id          = "sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3dpostgres:15-alpine" -> null
+      - image_id    = "sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3d" -> null
+      - name        = "postgres:15-alpine" -> null
+      - repo_digest = "postgres@sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3d" -> null
+    }
+
+  # docker_network.lab will be destroyed
+  - resource "docker_network" "lab" {
+      - attachable   = false -> null
+      - driver       = "bridge" -> null
+      - id           = "42950d25f19f8bff133d12528e1fcfbf656c49d3ba19a21e4fa4317adbbd08fb" -> null
+      - ingress      = false -> null
+      - internal     = false -> null
+      - ipam_driver  = "default" -> null
+      - ipam_options = {} -> null
+      - ipv6         = false -> null
+      - name         = "ais-lab03" -> null
+      - options      = {} -> null
+      - scope        = "local" -> null
+
+      - ipam_config {
+          - aux_address = {} -> null
+          - gateway     = "172.18.0.1" -> null
+          - subnet      = "172.18.0.0/16" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # docker_volume.db will be destroyed
+  - resource "docker_volume" "db" {
+      - driver      = "local" -> null
+      - driver_opts = {} -> null
+      - id          = "ais-lab03-db" -> null
+      - mountpoint  = "/var/lib/docker/volumes/ais-lab03-db/_data" -> null
+      - name        = "ais-lab03-db" -> null
+    }
+
+Plan: 0 to add, 0 to change, 9 to destroy.

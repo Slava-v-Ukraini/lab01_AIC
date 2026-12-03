@@ -1,4 +1,5 @@
 import os
+import socket
 import time
 from contextlib import asynccontextmanager, closing
 
@@ -8,6 +9,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+
+# ЛР3: ім'я репліки з hostname контейнера + версія релізу для /health і k6.
+RELEASE = os.environ.get("RELEASE", "v1")
+INSTANCE_ID = os.environ.get("INSTANCE_ID") or os.environ.get("HOSTNAME") or socket.gethostname()
 
 
 class VacancyIn(BaseModel):
@@ -55,6 +60,14 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Vacancies API", lifespan=lifespan)
 
 
+# ЛР3: заголовок X-Instance-ID на КОЖНІЙ відповіді (якій репліці обробила запит).
+@app.middleware("http")
+async def add_instance_id_header(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Instance-ID"] = INSTANCE_ID
+    return response
+
+
 @app.exception_handler(psycopg2.OperationalError)
 async def db_unavailable(request, exc):
     return JSONResponse(status_code=503, content={"error": "database_unavailable"})
@@ -66,7 +79,13 @@ def to_dict(row):
 
 @app.get("/health")
 def health():
-    """200 — API і БД працюють; 503 — API живий, але БД недоступна."""
+    """ЛР3: liveness — 200 без звернення до БД; status/instance/release для k6."""
+    return {"status": "ok", "instance": INSTANCE_ID, "release": RELEASE}
+
+
+@app.get("/ready")
+def ready():
+    """ЛР3: readiness — 200, якщо БД доступна; 503, якщо ні."""
     try:
         query("SELECT 1")
         return {"status": "ok", "db": "up"}

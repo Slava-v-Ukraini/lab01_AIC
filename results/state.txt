@@ -1,0 +1,9 @@
+docker_container.app[0]
+docker_container.app[1]
+docker_container.app[2]
+docker_container.db
+docker_container.proxy
+docker_image.nginx
+docker_image.postgres
+docker_network.lab
+docker_volume.db
