@@ -1,0 +1,102 @@
+# ЛР6: прикладний сервіс (FastAPI) — Deployment + внутрішній Service ClusterIP.
+#
+# Образ збирається з api/Dockerfile: docker build -t ais-lab6-api:lab api/
+# і завантажується в кластер: minikube image load ais-lab6-api:lab
+#
+# Тег навмисно не latest: з latest Kubernetes ставить imagePullPolicy: Always
+# і намагається тягнути образ із реєстру, якого в цій роботі немає (ErrImagePull).
+#
+# Проби навмисно розділені:
+#   /health (liveness)  — не звертається до БД: якщо база впала, под НЕ треба вбивати;
+#   /ready  (readiness) — перевіряє SELECT 1: під час відмови БД под виводиться
+#                         з балансування, але продовжує жити й чекати відновлення.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: ais-lab6
+  labels:
+    app: app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: app
+  template:
+    metadata:
+      labels:
+        app: app
+    spec:
+      containers:
+        - name: app
+          image: ais-lab6-api:lab
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_DB
+            # Kubernetes підставляє $(VAR) з попередніх пунктів env.
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db:5432/$(POSTGRES_DB)"
+            - name: RELEASE
+              value: v1
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            # Виміри (k8s/README.md, ЛР6):
+            #  - у простої под споживає ~5-15m CPU і ~36Mi RAM;
+            #  - під навантаженням кожен запит робить нове з'єднання до БД,
+            #    тому CPU-ліміт 500m на под давав тротлінг разом із БД;
+            #  - 900m на под (3 репліки = 2.7 CPU) достатньо для 150 запитів/с.
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              cpu: 900m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: ais-lab6
+  labels:
+    app: app
+spec:
+  # ClusterIP: назовні не публікується, трафік іде лише через Nginx.
+  type: ClusterIP
+  selector:
+    app: app
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

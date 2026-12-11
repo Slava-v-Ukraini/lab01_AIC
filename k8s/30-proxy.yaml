@@ -1,0 +1,115 @@
+# ЛР6: Nginx як єдина точка входу (як у ЛР3-5, але тепер у Kubernetes).
+#
+# Конфіг Nginx лежить у ConfigMap і монтується у /etc/nginx/nginx.conf.
+# upstream вказує на Service `app`, тому Nginx не знає IP подів: kube-proxy
+# сам розкладає з'єднання між репліками (round robin на рівні L4).
+#
+# NodePort 30080 опубліковано на хост: minikube start ... --ports=8080:30080
+# (див. README). Тому k6 ходить на http://127.0.0.1:8080, як і в ЛР3-5.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: proxy-config
+  namespace: ais-lab6
+data:
+  nginx.conf: |
+    worker_processes 1;
+    error_log /dev/stderr warn;
+    pid /var/run/nginx.pid;
+    events { worker_connections 1024; }
+    http {
+        server_tokens off;
+        client_max_body_size 16k;
+
+        upstream backend {
+            zone backend 64k;
+            # Service `app` -> ClusterIP; репліки обирає kube-proxy.
+            server app:8000;
+            keepalive 0;
+        }
+
+        server {
+            listen 80;
+            location / {
+                proxy_pass http://backend;
+                proxy_http_version 1.1;
+                proxy_set_header Connection close;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_connect_timeout 2s;
+                proxy_read_timeout 5s;
+                proxy_next_upstream off;
+                # У Kubernetes $remote_addr — це адреса kube-proxy/ноди, а не клієнта:
+                # заголовок показує, що запит пройшов через Nginx, і фіксує цю адресу.
+                add_header X-Lab-Client-IP $remote_addr always;
+            }
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: ais-lab6
+  labels:
+    app: proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxy
+  template:
+    metadata:
+      labels:
+        app: proxy
+    spec:
+      containers:
+        - name: proxy
+          image: nginx:1.29.7-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 20m
+              memory: 24Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      volumes:
+        - name: config
+          configMap:
+            name: proxy-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  namespace: ais-lab6
+  labels:
+    app: proxy
+spec:
+  # NodePort: єдина публічна точка входу; порт 30080 -> хост 8080 (--ports).
+  type: NodePort
+  selector:
+    app: proxy
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30080

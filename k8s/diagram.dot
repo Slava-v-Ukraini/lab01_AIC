@@ -1,0 +1,52 @@
+digraph G {
+    graph [rankdir=TB, fontname="DejaVu Sans", fontsize=11, nodesep=0.45, ranksep=0.45, pad=0.2];
+    node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10,
+          fillcolor="#ffffff", color="#444444"];
+    edge [fontname="DejaVu Sans", fontsize=9, color="#333333"];
+
+    subgraph cluster_host {
+        label="Хост WSL2 (Ubuntu 26.04)";
+        style="rounded,dashed"; color="#888888"; fontcolor="#333333";
+        k6 [label="k6 v2.4.0\n(localhost)", fillcolor="#eef5ff"];
+        hostport [label="127.0.0.1:8080", shape=ellipse, fillcolor="#f5f5f5"];
+        k6 -> hostport;
+    }
+
+    subgraph cluster_minikube {
+        label="minikube v1.39.0 (Docker) — Kubernetes v1.37.0\n12 vCPU / 4 GiB RAM, metrics-server";
+        style="rounded"; color="#3b6ea5"; fontcolor="#1f3f66"; fontsize=11;
+
+        subgraph cluster_ns {
+            label="namespace ais-lab6";
+            style="rounded,dashed"; color="#999999";
+
+            proxy_svc [label="Service proxy\nNodePort 30080", fillcolor="#fff4e5"];
+            proxy [label="Deployment proxy\nNginx 1.29.7", fillcolor="#ffe9c7"];
+            proxy_cm [label="ConfigMap\nproxy-config", shape=note, fillcolor="#fffbe6"];
+
+            app_svc [label="Service app\nClusterIP :8000", fillcolor="#e8f7ee"];
+            app1 [label="Pod app-…\nFastAPI + uvicorn", fillcolor="#d8f0e2"];
+            app2 [label="Pod app-…", fillcolor="#d8f0e2"];
+            app3 [label="Pod app-…", fillcolor="#d8f0e2"];
+
+            db_svc [label="Service db\nClusterIP :5432", fillcolor="#e8f7ee"];
+            db [label="Deployment db\nPostgreSQL 15", fillcolor="#d8f0e2"];
+            pvc [label="PVC db-data\n1 Gi", shape=cylinder, fillcolor="#f0e8ff"];
+            secret [label="Secret\ndb-credentials", shape=note, fillcolor="#fffbe6"];
+            schema [label="ConfigMap\ndb-schema", shape=note, fillcolor="#fffbe6"];
+        }
+
+        proxy -> app_svc [label="proxy_pass\napp:8000"];
+        app_svc -> app1;
+        app_svc -> app2;
+        app_svc -> app3;
+        app1 -> db_svc; app2 -> db_svc; app3 -> db_svc;
+        db_svc -> db;
+        db -> pvc [label="/var/lib/\npostgresql/data"];
+        proxy_cm -> proxy [style=dashed, label="mount"];
+        secret -> app1 [style=dotted, label="env", constraint=false];
+        schema -> db [style=dashed, label="initdb"];
+    }
+
+    hostport -> proxy_svc [label="--ports=8080:30080"];
+}

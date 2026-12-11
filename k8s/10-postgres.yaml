@@ -1,0 +1,124 @@
+# ЛР6: PostgreSQL для HR-системи.
+# Секрет db-credentials і ConfigMap db-schema створює k8s/deploy.sh
+# (.env -> Secret, schema.sql -> ConfigMap), щоб не тримати пароль у git.
+#
+# Чому Deployment, а не StatefulSet: база одна, їй не потрібні стабільні
+# імена подів чи per-pod сховище. Стратегія Recreate обов'язкова, бо PVC
+# ReadWriteOnce не можна одночасно підключити до двох подів під час rolling update.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: ais-lab6
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # 1 Gi з головою: таблиця vacancies під час k6-тестів займає одиниці МБ.
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: ais-lab6
+  labels:
+    app: db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: db
+          image: postgres:15-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: POSTGRES_DB
+            # Окремий підкаталог: у корені тому є lost+found, initdb цього не любить.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: schema
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          # readiness: база готова приймати з'єднання (SELECT 1 через pg_isready).
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          # liveness: якщо процес PostgreSQL завис, Kubernetes перезапустить под.
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 5
+          resources:
+            # Виміри (k8s/README.md, ЛР6):
+            #  - API відкриває нове з'єднання на кожен запит, тож 1 конект
+            #    коштує PostgreSQL ~14 ms CPU (fork + SCRAM-автентифікація);
+            #  - при limits.cpu=500m cgroup тротлить БД (nr_throttled зростає),
+            #    і межа системи ~25-39 запитів/с;
+            #  - після limits.cpu=3000m тротлінгу немає, система тримає 150 запитів/с.
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              cpu: 3000m
+              memory: 384Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+        - name: schema
+          configMap:
+            name: db-schema
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: ais-lab6
+  labels:
+    app: db
+spec:
+  # ClusterIP: база доступна лише всередині кластера, назовні не публікується.
+  type: ClusterIP
+  selector:
+    app: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

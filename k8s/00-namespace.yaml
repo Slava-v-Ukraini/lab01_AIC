@@ -1,0 +1,8 @@
+# ЛР6: окремий namespace для кластера Kubernetes.
+# Усі об'єкти лабораторної роботи живуть тут, щоб не змішувати їх із системними.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ais-lab6
+  labels:
+    lab: ais-lab6
