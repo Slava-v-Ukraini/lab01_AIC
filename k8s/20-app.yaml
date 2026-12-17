@@ -72,17 +72,16 @@ spec:
             timeoutSeconds: 2
             failureThreshold: 3
           resources:
-            # Виміри (k8s/README.md, ЛР6):
-            #  - у простої под споживає ~5-15m CPU і ~36Mi RAM;
-            #  - під навантаженням кожен запит робить нове з'єднання до БД,
-            #    тому CPU-ліміт 500m на под давав тротлінг разом із БД;
-            #  - 900m на под (3 репліки = 2.7 CPU) достатньо для 150 запитів/с.
+            # ЛР8: підібрано за метриками Prometheus на 30 TPS.
+            # Baseline (limits 900m/256Mi): ~63m CPU і ~38MiB RAM на репліку.
+            # Пробні limits 200m/300m давали тротлінг; 300m у фіналі інколи
+            # давав короткий сплеск 0.18%, тому для стабільності лишаємо 400m.
             requests:
-              cpu: 100m
-              memory: 96Mi
+              cpu: 70m
+              memory: 48Mi
             limits:
-              cpu: 900m
-              memory: 256Mi
+              cpu: 400m
+              memory: 96Mi
 ---
 apiVersion: v1
 kind: Service

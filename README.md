@@ -1,12 +1,15 @@
-# ЛР6–7 — HR-система в Kubernetes (minikube)
+# ЛР6–8 — HR-система в Kubernetes (minikube)
 
-Проєкт лабораторних робіт №6–7 з дисципліни «Адміністрування інформаційних
+Проєкт лабораторних робіт №6–8 з дисципліни «Адміністрування інформаційних
 систем»: систему з ЛР1-5 (FastAPI + PostgreSQL + Nginx) розгорнуто в кластері
-Kubernetes (minikube), описано маніфестами та досліджено навантаженням k6.
+Kubernetes (minikube), описано маніфестами, досліджено навантаженням k6,
+налаштовано моніторинг і підібрано ресурси подів.
 
 - **ЛР6** — розгортання системи в Kubernetes (NodePort-ingress).
 - **ЛР7** — порівняння NodePort і LoadBalancer для вхідного HTTP-трафіку
   (див. розділ [ЛР7](#лр7--порівняння-nodeport-і-loadbalancer)).
+- **ЛР8** — kube-prometheus-stack (Prometheus + Grafana) і підбір
+  requests/limits для стабільних 30 TPS (див. розділ [ЛР8](#лр8--моніторинг-і-налаштування-ресурсів)).
 
 Тут немає нічого, крім потрібного для цих робіт: застосунок, схема БД,
 маніфести, k6-сценарії та скрипти. Docker Compose, Terraform і Ansible
@@ -37,6 +40,13 @@ Kubernetes (minikube), описано маніфестами та дослідж
 ├── lab7/                скрипти ЛР7
 │   ├── run-lab7.sh          серія 3 повторів для nodeport/loadbalancer + kubectl top
 │   └── summarize.py         зведення результатів у таблиці
+├── monitoring/          ЛР8: моніторинг
+│   └── values-lab8.yaml     values для kube-prometheus-stack (Prometheus + Grafana)
+├── lab8/                скрипти ЛР8
+│   ├── run-phase.sh         один сталий тест 30 TPS + метрики Prometheus за інтервал
+│   ├── prom_metrics.py      вибірка CPU/RAM/тротлінгу подів із Prometheus
+│   ├── summarize.py         зведена таблиця baseline/final
+│   └── collect-evidence.sh  докази: вузол, поди, targets, Grafana, логи
 ├── schema.sql           схема БД (ConfigMap db-schema)
 └── .env.example         шаблон змінних; справжній .env у git не комітиться
 ```
@@ -286,6 +296,90 @@ CPU подів `app-*` сумується, потім усереднюється
 Результати, сирі дані, докази та звіт: `results/lr7/report.md`,
 `results/lr7/summary.md`, `results/lr7/summary.csv`,
 `results/lr7/evidence.txt`, `results/lr7/*.json`, `results/lr7/top-*.txt`.
+
+## ЛР8 — моніторинг і налаштування ресурсів
+
+Мета: за даними системи моніторингу підібрати requests/limits і кількість
+реплік, за яких система стабільно тримає **N = 30 TPS** (межа 25–50 TPS) на
+тому самому ingress (NodePort, `http://127.0.0.1:30080`), сценарії
+`k6/ingress.js` і наборі даних, що й у ЛР7.
+
+Встановлено Helm-пакет `kube-prometheus-stack` (Prometheus + Operator +
+Grafana + node-exporter + kube-state-metrics; Alertmanager вимкнено, щоб
+зекономити RAM у minikube):
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm upgrade --install lab8 prometheus-community/kube-prometheus-stack \
+  -n monitoring --create-namespace -f monitoring/values-lab8.yaml
+
+kubectl -n monitoring get pods
+kubectl -n monitoring port-forward --address 127.0.0.1 svc/lab8-kube-prometheus-stack-prometheus 19090:9090 &
+kubectl -n monitoring port-forward --address 127.0.0.1 svc/lab8-grafana 13000:80 &
+# Prometheus: http://127.0.0.1:19090, Grafana: http://127.0.0.1:13000 (admin/admin)
+```
+
+У `values-lab8.yaml`: retention 6h, scrape/evaluation 15s, обмежені
+resources моніторингу; Grafana отримала limit 512Mi (зі 192Mi падала з
+`OOMKilled`). Prometheus бачить 12/15 цілей `UP`; три `DOWN` — це
+`kube-etcd`, `kube-scheduler`, `kube-controller-manager`, які в minikube не
+відкриті для scrape. Дані про вузол (`node-exporter`), поди
+(`kube-state-metrics`, cAdvisor/kubelet), CPU/RAM і тротлінг надходять.
+
+Методика вимірювання:
+
+```bash
+./lab8/run-phase.sh baseline      # початкові requests/limits з ЛР6/7
+./lab8/run-phase.sh final-1       # фінальні requests/limits, повтор 1
+./lab8/run-phase.sh final-2       # повтор 2
+python3 lab8/summarize.py --out results/lr8
+./lab8/collect-evidence.sh > results/lr8/evidence.txt
+```
+
+- Критерії до тесту: `p95 < 200 ms`, помилки `< 1 %` (успішних `> 99 %`),
+  `dropped_iterations = 0`.
+- Прогрів — **70 с**, потім вимірюваний тест 60 с. Це потрібно, бо
+  `rate(...[1m])` у PromQL на початку тесту дивиться на попередню хвилину:
+  із коротким прогрівом у метрики потрапляли старт подів і простій.
+- `lab8/prom_metrics.py` фільтрує метрики лише за актуальними подами
+  поточного прогону, сумує CPU трьох `app-*` на кожному кроці 5 с, окремо
+  рахує `db-*` і `proxy-*`, RAM — `container_memory_working_set_bytes`,
+  тротлінг — `container_cpu_cfs_throttled_periods_total` /
+  `container_cpu_cfs_periods_total`.
+
+Підібрані requests/limits:
+
+| Компонент | Початково (ЛР6/7) | Обрано (ЛР8) | Обґрунтування |
+|---|---|---|---|
+| app (3 репліки) | 100m/96Mi → 900m/256Mi | **70m/48Mi → 400m/96Mi** | ~62m CPU і ~38MiB на репліку; 300m дав сплеск тротлінгу 0.18 %, 400m — запас (залишковий тротлінг 0.07–0.09 %) |
+| db (1 репліка) | 100m/96Mi → 3000m/384Mi | **250m/64Mi → 1500m/192Mi** | ~220–230m CPU, 22–27MiB; 400m тротлив ~3 %, 1000m дав 0 % у більшості прогонів, 1500m — запас на пікові підключення |
+| proxy (1 репліка) | 20m/24Mi → 200m/64Mi | **20m/8Mi → 100m/32Mi** | ~15m CPU, ~4.5MiB; 50m тротлив, 100m — без тротлінгу |
+
+Суми: CPU limits **5.9 → 2.8 CPU** (~53 % менше), memory limits
+**1216 → 512Mi** (~58 % менше); CPU requests 420m → 480m (для `db` request
+піднято з 100m до 250m, бо реальне споживання ~230m), memory requests
+408 → 216Mi (~47 % менше).
+
+Результати (30 TPS, 60 с; фінальна конфігурація — 2 повтори):
+
+| Конфігурація | TPS | p95, мс | Помилки | Dropped | CPU app/db/proxy, m | RAM app/db/proxy, MiB | Тротлінг app/db/proxy, % |
+|---|---|---|---|---|---|---|---|
+| baseline (1 прогін) | 30,0 | 16,3 | 0 | 0 | 190 / 229 / 15 | 113 / 22 / 4,4 | 0 / 0 / 0 |
+| final-1 | 30,0 | 15,5 | 0 | 0 | 185 / 219 / 15 | 116 / 25 / 4,6 | 0,09 / 0 / 0 |
+| final-2 | 30,0 | 15,3 | 0 | 0 | 183 / 226 / 15 | 116 / 27 / 4,4 | 0,07 / 0 / 0 |
+
+Обидва фінальні прогони проходять k6-пороги (`p(95)<200`, `rate<0.01`,
+`count==0`), практично не відрізняються від baseline за TPS, p95, CPU та
+пам’яттю, але споживають суттєво менші limits. Для стабільних 30 TPS
+потрібно **3 готові репліки app + 1 proxy + 1 db (5 подів)**. Окремий прогін
+із 2 репліками app теж пройшов критерії (p95 15,5 мс, 0 помилок), але дав
+0,74 % тротлінгу app, тому лишено 3 репліки.
+
+Результати й докази: `results/lr8/summary.md`, `results/lr8/evidence.txt`,
+`results/lr8/{baseline,final-1,final-2}-*` (k6/Prometheus/логи/ресурси);
+проміжні прогони підбору — `results/lr8/tuning/` (каталог `results/` у
+`.gitignore`).
 
 ## Очищення
 

@@ -24,6 +24,8 @@ const BASE = __ENV.BASE_URL || 'http://127.0.0.1:30080';
 const TPS = Number(__ENV.TPS || 30);
 const BATCH = Math.max(1, Number(__ENV.BATCH || 5));
 const DURATION = __ENV.DURATION || '60s';
+// ЛР8: граничний p95 фіксуємо до тесту (за замовчуванням 200 мс).
+const P95_MS = Number(__ENV.P95_MS || 200);
 const RATE = Math.max(1, Math.round(TPS / BATCH));
 
 const transactions = new Counter('lab7_transactions');
@@ -45,7 +47,7 @@ export const options = {
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
     dropped_iterations: ['count==0'],
-    http_req_duration: ['p(95)<500'],
+    http_req_duration: [`p(95)<${P95_MS}`],
   },
 };
 

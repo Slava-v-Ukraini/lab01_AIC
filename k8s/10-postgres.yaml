@@ -83,18 +83,18 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 5
           resources:
-            # Виміри (k8s/README.md, ЛР6):
-            #  - API відкриває нове з'єднання на кожен запит, тож 1 конект
-            #    коштує PostgreSQL ~14 ms CPU (fork + SCRAM-автентифікація);
-            #  - при limits.cpu=500m cgroup тротлить БД (nr_throttled зростає),
-            #    і межа системи ~25-39 запитів/с;
-            #  - після limits.cpu=3000m тротлінгу немає, система тримає 150 запитів/с.
+            # ЛР8: підібрано за метриками Prometheus на 30 TPS.
+            # Baseline (limits 3000m/384Mi) не тротлив, але мав великий запас:
+            # ~229m CPU і ~22MiB RAM. Пробний limit 400m дав ~3.2% тротлінгу;
+            # 1000m у сталій фазі дав 0%, але у фінальному прогоні з'явився
+            # короткий сплеск 0.07%, тому для запасу лишаємо 1500m.
+            # Request 250m покриває стале споживання CPU.
             requests:
-              cpu: 100m
-              memory: 96Mi
+              cpu: 250m
+              memory: 64Mi
             limits:
-              cpu: 3000m
-              memory: 384Mi
+              cpu: 1500m
+              memory: 192Mi
       volumes:
         - name: data
           persistentVolumeClaim:
