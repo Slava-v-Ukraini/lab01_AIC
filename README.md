@@ -1,11 +1,14 @@
-# ЛР6 — HR-система в Kubernetes (minikube)
+# ЛР6–7 — HR-система в Kubernetes (minikube)
 
-Самостійний проєкт лабораторної роботи №6 з дисципліни
-«Адміністрування інформаційних систем»: систему з ЛР1-5
-(FastAPI + PostgreSQL + Nginx) розгорнуто в кластері Kubernetes
-(minikube), описано маніфестами та досліджено навантаженням k6.
+Проєкт лабораторних робіт №6–7 з дисципліни «Адміністрування інформаційних
+систем»: систему з ЛР1-5 (FastAPI + PostgreSQL + Nginx) розгорнуто в кластері
+Kubernetes (minikube), описано маніфестами та досліджено навантаженням k6.
 
-Тут немає нічого, крім потрібного для цієї роботи: застосунок, схема БД,
+- **ЛР6** — розгортання системи в Kubernetes (NodePort-ingress).
+- **ЛР7** — порівняння NodePort і LoadBalancer для вхідного HTTP-трафіку
+  (див. розділ [ЛР7](#лр7--порівняння-nodeport-і-loadbalancer)).
+
+Тут немає нічого, крім потрібного для цих робіт: застосунок, схема БД,
 маніфести, k6-сценарії та скрипти. Docker Compose, Terraform і Ansible
 з попередніх робіт сюди не входять.
 
@@ -19,6 +22,7 @@
 │   ├── 10-postgres.yaml     PVC + Deployment db + Service db
 │   ├── 20-app.yaml          Deployment app (3 репліки) + Service app
 │   ├── 30-proxy.yaml        ConfigMap + Deployment proxy + Service NodePort
+│   ├── 31-proxy-lb.yaml     ЛР7: альтернативний Service proxy-lb (LoadBalancer)
 │   ├── deploy.sh            build -> image load -> Secret/ConfigMap -> apply
 │   ├── check.sh             health/ready/POST/розподіл/top
 │   ├── count-rows.sh        кількість рядків у vacancies (доказ запису в БД)
@@ -27,8 +31,12 @@
 │   └── diagram.dot          схема компонентів (graphviz)
 ├── k6/                  сценарії навантаження
 │   ├── post.js              smoke / steady / breakpoint / vus
+│   ├── ingress.js           ЛР7: 30 TPS POST (BATCH=5 за ітерацію)
 │   ├── read.js              GET для порівняння з ЛР5
 │   └── run-tests.sh         повна серія
+├── lab7/                скрипти ЛР7
+│   ├── run-lab7.sh          серія 3 повторів для nodeport/loadbalancer + kubectl top
+│   └── summarize.py         зведення результатів у таблиці
 ├── schema.sql           схема БД (ConfigMap db-schema)
 └── .env.example         шаблон змінних; справжній .env у git не комітиться
 ```
@@ -233,6 +241,51 @@ k6 run -e VUS=8 -e DURATION=20s k6/read.js
 строгим round robin (12 запитів → 4/1/7 по подах, на 600+ частки
 вирівнюються). `X-Lab-Client-IP` у Kubernetes — адреса kube-proxy
 (10.244.0.1), а не клієнта.
+
+## ЛР7 — порівняння NodePort і LoadBalancer
+
+Мета: для тієї самої системи (ті самі Nginx та 3 репліки `app`) виміряти
+успішні TPS, p95, частку помилок і середнє CPU Nginx/app для двох типів
+вхідного трафіку — NodePort і LoadBalancer, по 3 повтори кожен.
+
+Кластер для ЛР7 створено з прямим NodePort на хості (`30080:30080`), бо порт
+8080 на хості зайнятий іншим сервісом:
+
+```bash
+minikube start --driver=docker --memory=4096 \
+  --ports=30080:30080 --addons=metrics-server
+./k8s/deploy.sh --skip-build          # або без --skip-build
+
+# metrics-server за замовчуванням оновлює метрики раз на 60 с — занадто грубо
+# для 60-секундного тесту; ставимо 15 с (10 с не можна: має бути більше за
+# kubelet-request-timeout=10s)
+kubectl -n kube-system patch deployment metrics-server --type=json \
+  -p '[{"op":"replace","path":"/spec/template/spec/containers/0/args/4","value":"--metric-resolution=15s"}]'
+
+# NodePort (Service proxy, 30080)
+curl http://127.0.0.1:30080/health
+./lab7/run-lab7.sh nodeport
+
+# LoadBalancer (Service proxy-lb, порт 18081; 8081 зайнятий Jenkins)
+kubectl apply -f k8s/31-proxy-lb.yaml
+minikube tunnel                       # в окремому терміналі, не закривати
+kubectl -n ais-lab6 get svc proxy-lb  # EXTERNAL-IP=127.0.0.1
+curl http://127.0.0.1:18081/health
+./lab7/run-lab7.sh loadbalancer
+
+# Зведена таблиця
+python3 lab7/summarize.py --out results/lr7 --csv results/lr7/summary.csv
+```
+
+Параметри серії за замовчуванням: `TPS=30`, `BATCH=5` (5 POST на ітерацію,
+6 ітерацій/с), `DURATION=60s`, `RUNS=3`, прогрів 10 с, `kubectl top pods`
+кожні 5 с у сталій фазі (8 знімків через `TOP_DELAY=18`). Для кожного знімка
+CPU подів `app-*` сумується, потім усереднюється; CPU Nginx — середнє поду
+`proxy-*`.
+
+Результати, сирі дані, докази та звіт: `results/lr7/report.md`,
+`results/lr7/summary.md`, `results/lr7/summary.csv`,
+`results/lr7/evidence.txt`, `results/lr7/*.json`, `results/lr7/top-*.txt`.
 
 ## Очищення
 

@@ -1,0 +1,34 @@
+# ЛР7: альтернативний ingress — Service типу LoadBalancer.
+#
+# Це той самий Nginx (selector app: proxy), що й у NodePort-варіанті
+# (30-proxy.yaml): трафік потрапляє в ті самі поди proxy, а далі в Service
+# app і ті самі 3 репліки app. Різниця лише у способі доставки трафіку
+# до Nginx:
+#   NodePort     — kube-proxy слухає порт 30080 на ноді (див. 30-proxy.yaml);
+#   LoadBalancer — minikube tunnel видає Service зовнішню адресу (EXTERNAL-IP)
+#                  і проксіює її на порт 18081 сервісу.
+#
+# Порт 18081, а не 8081 з прикладу в методичці: на хості 8081 уже зайнятий
+# іншим сервісом (Jenkins). Для LoadBalancer важливий сам тип Service,
+# а не конкретний номер порту.
+#
+# minikube tunnel — в окремому терміналі:
+#   minikube tunnel
+# Перевірка:
+#   kubectl -n ais-lab6 get svc proxy-lb
+#   curl http://<EXTERNAL-IP>:18081/health
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy-lb
+  namespace: ais-lab6
+  labels:
+    app: proxy
+spec:
+  type: LoadBalancer
+  selector:
+    app: proxy
+  ports:
+    - name: http
+      port: 18081
+      targetPort: 80
