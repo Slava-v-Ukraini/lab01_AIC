@@ -3,8 +3,6 @@ import { check } from 'k6';
 import { Counter } from 'k6/metrics';
 
 // ЛР6: операція, що змінює стан системи — POST /api/v1/vacancies.
-// Перевіряємо 201 + id + title і що X-Instance-ID має формат імені поду
-// (app-<hash>-<suffix>), тобто відповідь справді прийшла з пода кластера.
 //
 // Один скрипт, чотири сценарії (SCENARIO):
 //   smoke       — одна транзакція, перевірка що ланцюг живий;
